@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "kushpaffer.watt",
   "name": "Watt",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "kushpaffer",
-  "description": "Blitz in der Leiste: Farbe zeigt das Energieprofil, Punkt beim Laden, pulsiert bei wenig Akku; öffnet Watt, Rechtsklick schaltet die Ladegrenze.",
+  "description": "Blitz in der Leiste: Farbe zeigt das Energieprofil, Punkt beim Laden, pulsiert bei wenig Akku; Klick öffnet eine Übersicht mit Ladegrenze und Profil, Rechtsklick öffnet Watt.",
   "kinds": [
     "bar-widget"
   ],
@@ -13,7 +13,7 @@
   },
   "barWidget": {
     "displayName": "Watt",
-    "description": "Blitz in Profilfarbe (grün sparsam, rot Leistung), Akzentpunkt beim Laden, pulsiert bei wenig Akku; Klick öffnet Watt.",
+    "description": "Blitz in Profilfarbe (grün sparsam, rot Leistung), Akzentpunkt beim Laden, pulsiert bei wenig Akku; Klick: Übersicht, Rechtsklick: Watt.",
     "category": "Status",
     "allowMultiple": false,
     "defaultSection": "right"

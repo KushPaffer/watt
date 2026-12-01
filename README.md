@@ -62,7 +62,9 @@ wayland), all part of Omarchy.
 `bar/` is an Omarchy shell plugin (`kushpaffer.watt`): a bolt colored by the
 power profile (green for power saver, the bar's own color for balanced, red
 for performance), with an accent dot while charging. At 15 % or less, off the
-charger, it switches to the theme's urgent color and pulses. Click opens
-Watt; right-click switches between the ~80 % limit and a full charge. Copy it
+charger, it switches to the theme's urgent color and pulses. A left click
+opens a small overview like Omarchy's own popups (charge, draw, time left,
+health, and buttons for the charge limit and power profile); a right click
+opens Watt, a middle click refreshes. Copy it
 to `~/.config/omarchy/plugins/watt` and add it with
 `omarchy bar put kushpaffer.watt`.
