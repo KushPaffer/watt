@@ -1,0 +1,13 @@
+{
+  "charging": "Charging",
+  "discharging": "On battery",
+  "held": "Held at the limit",
+  "full": "Full",
+  "idle": "Not charging",
+  "limitProtect": "Charge limit ~%1 %",
+  "limitFull": "Charges to %1 %",
+  "tooltip": "Watt · %1 % · %2\n%3 · %4\nClick: open Watt · Right-click: switch limit",
+  "profileSaver": "Profile: power saver",
+  "profileBalanced": "Profile: balanced",
+  "profilePerformance": "Profile: performance"
+}

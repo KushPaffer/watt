@@ -56,3 +56,13 @@ bin/install   # makepkg -fsi, puts Watt in the app launcher
 
 Needs `qmake6`, `make`, a C++ compiler, and Qt 6 (base, declarative,
 wayland), all part of Omarchy.
+
+## Bar widget
+
+`bar/` is an Omarchy shell plugin (`kushpaffer.watt`): a bolt colored by the
+power profile (green for power saver, the bar's own color for balanced, red
+for performance), with an accent dot while charging. At 15 % or less, off the
+charger, it switches to the theme's urgent color and pulses. Click opens
+Watt; right-click switches between the ~80 % limit and a full charge. Copy it
+to `~/.config/omarchy/plugins/watt` and add it with
+`omarchy bar put kushpaffer.watt`.

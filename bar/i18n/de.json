@@ -1,0 +1,13 @@
+{
+  "charging": "Lädt",
+  "discharging": "Akkubetrieb",
+  "held": "An der Grenze gehalten",
+  "full": "Voll",
+  "idle": "Lädt nicht",
+  "limitProtect": "Ladegrenze ~%1 %",
+  "limitFull": "Lädt bis %1 %",
+  "tooltip": "Watt · %1 % · %2\n%3 · %4\nKlick: Watt öffnen · Rechtsklick: Grenze umschalten",
+  "profileSaver": "Profil: Sparsam",
+  "profileBalanced": "Profil: Ausgewogen",
+  "profilePerformance": "Profil: Leistung"
+}
