@@ -10,13 +10,15 @@ Rectangle {
     property var history: []
     property real maximum: 100
     property real level: -1
+    // Turns the bar red, e.g. when a disk is nearly full.
+    property bool warning: false
 
     color: "#1c1c22"
     radius: Math.min(6, theme.radius)
 
     Text {
         id: labelText
-        anchors { left: parent.left; top: parent.top; leftMargin: 12; topMargin: 10 }
+        anchors { left: parent.left; top: parent.top; leftMargin: 12; topMargin: 8 }
         text: tile.label
         color: "#8a8a93"
         font.pixelSize: 11
@@ -41,7 +43,7 @@ Rectangle {
     Sparkline {
         visible: tile.history.length > 1
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
-        height: parent.height * 0.36
+        height: parent.height * 0.3
         values: tile.history
         maximum: tile.maximum
     }
@@ -49,7 +51,7 @@ Rectangle {
     // A plain bar for values without a history worth drawing.
     Rectangle {
         visible: tile.level >= 0
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 }
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12; bottomMargin: 9 }
         height: 4
         radius: Math.min(2, theme.radius)
         color: "#2a2a31"
@@ -57,7 +59,7 @@ Rectangle {
             width: parent.width * Math.min(1, Math.max(0, tile.level))
             height: parent.height
             radius: parent.radius
-            color: theme.accent
+            color: tile.warning ? "#ff6b6b" : theme.accent
             Behavior on width { NumberAnimation { duration: 400 } }
         }
     }

@@ -86,12 +86,17 @@ private slots:
         write(sys + "/class/hwmon/hwmon0/temp1_input", "45000\n");
         write(sys + "/class/drm/card1/device/gpu_busy_percent", "12\n");
         write(sys + "/class/drm/card1/device/hwmon/hwmon4/power1_input", "5223000\n");
-        SystemMonitor monitor(proc, sys);
+        write(sys + "/class/hwmon/hwmon3/name", "nvme\n");
+        write(sys + "/class/hwmon/hwmon3/temp1_input", "38850\n");
+        SystemMonitor monitor(proc, sys, dir.path());
         QCOMPARE(monitor.cpuTemp(), 45.0);
         QCOMPARE(monitor.memTotalGB(), 8.0);
         QCOMPARE(monitor.memUsedGB(), 4.0);
         QCOMPARE(monitor.gpu(), 12.0);
         QVERIFY(qAbs(monitor.chipW() - 5.223) < 0.001);
+        QCOMPARE(monitor.diskTemp(), 38.85);
+        QVERIFY(monitor.diskTotalGB() > 0);
+        QVERIFY(monitor.diskUsedGB() <= monitor.diskTotalGB());
     }
 
     void parsesProcStat()

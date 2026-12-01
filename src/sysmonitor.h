@@ -18,6 +18,9 @@ class SystemMonitor : public QObject {
     Q_PROPERTY(double memTotalGB READ memTotalGB NOTIFY changed)
     Q_PROPERTY(double chipW READ chipW NOTIFY changed)
     Q_PROPERTY(int fanRpm READ fanRpm NOTIFY changed)
+    Q_PROPERTY(double diskUsedGB READ diskUsedGB NOTIFY changed)
+    Q_PROPERTY(double diskTotalGB READ diskTotalGB NOTIFY changed)
+    Q_PROPERTY(double diskTemp READ diskTemp NOTIFY changed)
     Q_PROPERTY(QVariantList cpuHistory READ cpuHistory NOTIFY changed)
     Q_PROPERTY(QVariantList gpuHistory READ gpuHistory NOTIFY changed)
     Q_PROPERTY(QVariantList memHistory READ memHistory NOTIFY changed)
@@ -25,7 +28,8 @@ class SystemMonitor : public QObject {
 
 public:
     // Tests pass temp directories laid out like /proc and /sys.
-    explicit SystemMonitor(const QString &procDir = "/proc", const QString &sysDir = "/sys", QObject *parent = nullptr);
+    explicit SystemMonitor(const QString &procDir = "/proc", const QString &sysDir = "/sys", const QString &rootPath = "/",
+                           QObject *parent = nullptr);
 
     double cpu() const { return m_cpu; }
     double cpuTemp() const { return m_cpuTemp; }
@@ -38,6 +42,10 @@ public:
     // The SoC package power (amdgpu's PPT sensor on AMD APUs), or -1.
     double chipW() const { return m_chipW; }
     int fanRpm() const { return m_fanRpm; }
+    // The filesystem holding / and the temperature of the NVMe drive, or -1.
+    double diskUsedGB() const { return m_diskUsed; }
+    double diskTotalGB() const { return m_diskTotal; }
+    double diskTemp() const { return m_diskTemp; }
     QVariantList cpuHistory() const { return m_cpuHistory; }
     QVariantList gpuHistory() const { return m_gpuHistory; }
     QVariantList memHistory() const { return m_memHistory; }
@@ -57,10 +65,12 @@ private:
     double readNumber(const QString &path, double fallback = -1) const;
 
     QString m_proc, m_sys;
-    QString m_cpuHwmon, m_gpuDevice, m_gpuHwmon, m_fanHwmon;
+    QString m_root;
+    QString m_cpuHwmon, m_gpuDevice, m_gpuHwmon, m_fanHwmon, m_diskHwmon;
     QByteArray m_lastStat;
     double m_cpu = 0, m_cpuTemp = -1, m_cpuGHz = 0, m_gpu = -1, m_gpuTemp = -1;
     double m_memUsed = 0, m_memTotal = 0, m_chipW = -1;
+    double m_diskUsed = 0, m_diskTotal = 0, m_diskTemp = -1;
     int m_cores = 0, m_fanRpm = -1;
     QVariantList m_cpuHistory, m_gpuHistory, m_memHistory, m_chipHistory;
 };

@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QStorageInfo>
 #include <QThread>
 
 namespace {
@@ -18,8 +19,8 @@ void push(QVariantList &list, double value) {
 
 } // namespace
 
-SystemMonitor::SystemMonitor(const QString &procDir, const QString &sysDir, QObject *parent)
-    : QObject(parent), m_proc(procDir), m_sys(sysDir) {
+SystemMonitor::SystemMonitor(const QString &procDir, const QString &sysDir, const QString &rootPath, QObject *parent)
+    : QObject(parent), m_proc(procDir), m_sys(sysDir), m_root(rootPath) {
     findSensors();
     refresh();
 }
@@ -42,6 +43,8 @@ void SystemMonitor::findSensors() {
         const QByteArray name = readFile(dir + "/name");
         if (m_cpuHwmon.isEmpty() && (name == "k10temp" || name == "coretemp" || name == "zenpower"))
             m_cpuHwmon = dir;
+        if (m_diskHwmon.isEmpty() && name == "nvme")
+            m_diskHwmon = dir;
         if (m_fanHwmon.isEmpty() && QFileInfo::exists(dir + "/fan1_input"))
             m_fanHwmon = dir;
     }
@@ -126,6 +129,15 @@ void SystemMonitor::refresh() {
     }
     if (!m_fanHwmon.isEmpty())
         m_fanRpm = int(readNumber(m_fanHwmon + "/fan1_input"));
+
+    // Free space counts what an ordinary user can still write, like df.
+    const QStorageInfo storage(m_root);
+    if (storage.isValid() && storage.bytesTotal() > 0) {
+        m_diskTotal = storage.bytesTotal() / 1e9;
+        m_diskUsed = (storage.bytesTotal() - storage.bytesFree()) / 1e9;
+    }
+    if (!m_diskHwmon.isEmpty())
+        m_diskTemp = readNumber(m_diskHwmon + "/temp1_input") / 1000.0;
 
     push(m_cpuHistory, m_cpu);
     push(m_gpuHistory, qMax(0.0, m_gpu));

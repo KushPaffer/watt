@@ -310,7 +310,7 @@ ApplicationWindow {
                         title: win.chartShowsPower ? qsTr("Power draw") : qsTr("Charge level")
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.preferredHeight: 320
+                        Layout.preferredHeight: 250
 
                         extras: [
                             ModePicker {
@@ -350,7 +350,7 @@ ApplicationWindow {
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.preferredHeight: 360
+                        Layout.preferredHeight: 440
                         spacing: 14
 
                         CardBox {
@@ -362,8 +362,8 @@ ApplicationWindow {
                             GridLayout {
                                 anchors.fill: parent
                                 columns: 2
-                                columnSpacing: 10
-                                rowSpacing: 10
+                                columnSpacing: 8
+                                rowSpacing: 8
 
                                 StatTile {
                                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1
@@ -409,6 +409,16 @@ ApplicationWindow {
                                     value: sys.fanRpm > 0 ? qsTr("%1 rpm").arg(win.num(sys.fanRpm, 0)) : sys.fanRpm === 0 ? qsTr("off") : "–"
                                     detail: ""
                                     level: sys.fanRpm >= 0 ? sys.fanRpm / 6000 : -1
+                                }
+                                StatTile {
+                                    Layout.columnSpan: 2
+                                    Layout.fillWidth: true; Layout.fillHeight: true
+                                    label: qsTr("SSD")
+                                    value: qsTr("%1 of %2 GB").arg(win.num(sys.diskUsedGB, 0)).arg(win.num(sys.diskTotalGB, 0))
+                                    detail: qsTr("%1 GB free").arg(win.num(sys.diskTotalGB - sys.diskUsedGB, 0))
+                                            + (sys.diskTemp >= 0 ? " · " + qsTr("%1 °C").arg(win.num(sys.diskTemp, 0)) : "")
+                                    level: sys.diskTotalGB > 0 ? sys.diskUsedGB / sys.diskTotalGB : -1
+                                    warning: level >= 0.9
                                 }
                             }
                         }

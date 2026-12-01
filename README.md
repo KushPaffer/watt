@@ -18,8 +18,8 @@ one window that follows the Omarchy theme and language.
   GPU time (DRM fdinfo). Whatever the battery delivers beyond the chip shows
   as "Display, Wi-Fi & rest". Helper processes count toward the app that
   started them when they run the same binary (browser tabs, Electron).
-- **System**: CPU, GPU, memory, chip power, battery power, and fan, with
-  sparklines.
+- **System**: CPU, GPU, memory, chip power, battery power, fan, and how
+  full the SSD is, with sparklines.
 - **Power profile**: power-saver, balanced, or performance via
   power-profiles-daemon.
 
