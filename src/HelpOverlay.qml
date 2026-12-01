@@ -35,8 +35,9 @@ Rectangle {
 
             Repeater {
                 model: [
-                    { keys: "Space", what: qsTr("Switch between the ~80 % limit and a full charge") },
+                    { keys: "Space", what: qsTr("Switch between protecting the battery and a full charge") },
                     { keys: "F", what: qsTr("Fast charging") },
+                    { keys: "+ / -", what: qsTr("Raise or lower the charge limit") },
                     { keys: "P", what: qsTr("Next power profile") },
                     { keys: "C", what: qsTr("Chart: charge level or power draw") },
                     { keys: "1 – 4", what: qsTr("Chart period: 1 h, 6 h, 24 h, 7 days") },

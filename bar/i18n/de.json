@@ -14,9 +14,6 @@
   "cycles": "%1 Zyklen",
   "energyLabel": "Energie",
   "limitHeader": "Ladegrenze",
-  "limitProtect": "~%1 %",
-  "limitFull": "%1 %",
-  "limitFast": "Schnell",
   "limitTip.Long_Life": "Schont den Akku: hält bei etwa 80 %",
   "limitTip.Standard": "Lädt normal bis 100 %",
   "limitTip.Fast": "Lädt schnell bis 100 %, belastet den Akku mehr",
@@ -24,5 +21,14 @@
   "profileSaver": "Sparsam",
   "profileBalanced": "Ausgewogen",
   "profilePerformance": "Leistung",
-  "popupHint": "Rechtsklick aufs Icon öffnet Watt"
+  "popupHint": "Rechtsklick aufs Icon öffnet Watt",
+  "mode.Long_Life": "Schonen",
+  "mode.Standard": "Voll",
+  "mode.Fast": "Schnell",
+  "mode.Adaptive": "Adaptiv",
+  "mode.Custom": "Eigene",
+  "limitTip.Adaptive": "Die Firmware entscheidet nach deinem Ladeverhalten",
+  "limitTip.Custom": "Hält bei der Grenze vom Regler",
+  "limitTip.switch": "Schonmodus der Firmware, hält bei etwa 60–80 %",
+  "noLimit": "Dieser Laptop lässt Linux das Laden nicht begrenzen."
 }

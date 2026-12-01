@@ -1,0 +1,2 @@
+# Where Watt saves the charge limit for the boot rule; wheel may change it.
+d /var/lib/watt 2775 root wheel -

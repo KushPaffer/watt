@@ -1,0 +1,80 @@
+#!/bin/sh
+# Applies Watt's saved charge limit again and lets the wheel group change it
+# without a password. Many laptops forget the limit at a reboot, and the
+# kernel creates the control files owned by root. udev starts this through
+# watt-restore.service whenever a battery appears, so at every boot.
+set -u
+
+STATE=${WATT_STATE:-/var/lib/watt/charge-limit}
+SUPPLY=${WATT_POWER_SUPPLY:-/sys/class/power_supply}
+
+# The last value saved for a key, letters, digits, and _ only.
+saved() {
+    [ -r "$STATE" ] || return 0
+    sed -n "s/^$1=\([A-Za-z0-9_]*\)\$/\1/p" "$STATE" | tail -n 1
+}
+percent() {
+    case "$1" in '' | *[!0-9]*) return 1 ;; esac
+    [ "$1" -le 100 ]
+}
+put() { printf '%s\n' "$2" > "$1" 2>/dev/null; }
+
+batteries() {
+    for bat in "$SUPPLY"/*; do
+        [ "$(cat "$bat/type" 2>/dev/null)" = Battery ] || continue
+        # Mice and headsets are batteries too, with scope Device.
+        [ "$(cat "$bat/scope" 2>/dev/null)" = Device ] && continue
+        echo "$bat"
+    done
+}
+switches() {
+    for f in /sys/bus/platform/drivers/ideapad_acpi/*/conservation_mode \
+             /sys/devices/platform/samsung/battery_life_extender; do
+        [ -e "$f" ] && echo "$f"
+    done
+}
+controls() {
+    for bat in $(batteries); do
+        for f in charge_control_start_threshold charge_control_end_threshold charge_types; do
+            [ -e "$bat/$f" ] && echo "$bat/$f"
+        done
+    done
+    switches
+}
+
+# Some drivers add the controls a moment after the battery itself.
+tries=0
+while [ -z "$(controls)" ] && [ "$tries" -lt 20 ]; do
+    sleep 1
+    tries=$((tries + 1))
+done
+
+for f in $(controls); do
+    chgrp wheel "$f" 2>/dev/null && chmod g+w "$f" 2>/dev/null
+done
+
+end=$(saved end)
+start=$(saved start)
+mode=$(saved mode)
+switch=$(saved switch)
+
+for bat in $(batteries); do
+    if [ -e "$bat/charge_control_end_threshold" ] && percent "$end"; then
+        # Firmware wants start < end at every moment; writing the end on
+        # both sides of the start works from any previous pair.
+        put "$bat/charge_control_end_threshold" "$end"
+        if [ -e "$bat/charge_control_start_threshold" ] && percent "$start"; then
+            put "$bat/charge_control_start_threshold" "$start"
+            put "$bat/charge_control_end_threshold" "$end"
+        fi
+    fi
+    # Last, since Dell only honors the thresholds in its Custom mode.
+    if [ -n "$mode" ] && [ -e "$bat/charge_types" ] && tr -d '[]' < "$bat/charge_types" | grep -qw -- "$mode"; then
+        put "$bat/charge_types" "$mode"
+    fi
+done
+
+case "$switch" in
+    0 | 1) for f in $(switches); do put "$f" "$switch"; done ;;
+esac
+exit 0

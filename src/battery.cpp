@@ -50,26 +50,18 @@ Battery::Battery(const QString &batteryDir, const QString &adapterDir, bool useU
     : QObject(parent),
       m_dir(batteryDir.isEmpty() ? findBattery() : batteryDir),
       m_adapterDir(adapterDir.isEmpty() && batteryDir.isEmpty() ? findAdapter() : adapterDir),
-      m_useUpower(useUpower) {
+      m_useUpower(useUpower),
+      m_limit(batteryDir) {
     qDBusRegisterMetaType<HistoryItem>();
     qDBusRegisterMetaType<QList<HistoryItem>>();
 
-    connect(&m_writer, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
-        // pkexec exits 126 when the prompt is dismissed and 127 when not authorized.
-        if (status != QProcess::NormalExit || code != 0)
-            m_error = code == 126 ? tr("Cancelled – the charge mode was not changed.")
-                                  : tr("Could not change the charge mode (%1).").arg(
-                                        QString::fromUtf8(m_writer.readAllStandardError()).trimmed());
-        refresh();
-        emit changed();
-    });
-    connect(&m_writer, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) {
-        if (e == QProcess::FailedToStart) {
-            m_error = tr("pkexec is missing, so the charge mode can't be changed.");
-            emit changed();
-        }
-    });
+    // The window's estimates and ring follow the limit as soon as it changes.
+    connect(&m_limit, &ChargeLimit::changed, this, &Battery::changed);
     refresh();
+}
+
+QString Battery::powerSupplyRoot() {
+    return qEnvironmentVariable("WATT_POWER_SUPPLY", "/sys/class/power_supply");
 }
 
 QString Battery::findBattery(const QString &root) {
@@ -106,19 +98,6 @@ double Battery::readNumber(const QString &name, double fallback) const {
     bool ok = false;
     const double value = read(name).toDouble(&ok);
     return ok ? value : fallback;
-}
-
-QPair<QStringList, QString> Battery::parseChargeTypes(const QString &text) {
-    QStringList modes;
-    QString current;
-    for (QString word : text.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts)) {
-        if (word.startsWith('[') && word.endsWith(']')) {
-            word = word.mid(1, word.size() - 2);
-            current = word;
-        }
-        modes << word;
-    }
-    return {modes, current};
 }
 
 int Battery::estimateMinutes(const QString &status, double energyNow, double energyFull, double powerW, int limit) {
@@ -162,10 +141,6 @@ void Battery::refresh() {
         m_powerW = power >= 0 ? power / 1e6 : qAbs(readNumber("current_now", 0) * readNumber("voltage_now", 0)) / 1e12;
         if (m_status != "Charging" && m_status != "Discharging")
             m_powerW = 0;
-
-        const auto types = parseChargeTypes(read("charge_types"));
-        m_chargeModes = types.first;
-        m_chargeMode = types.second;
     }
 
     if (!m_adapterDir.isEmpty()) {
@@ -175,74 +150,12 @@ void Battery::refresh() {
         m_acOnline = m_status != "Discharging";
     }
 
+    m_limit.refresh();
     const double signedPower = m_status == "Discharging" ? -m_powerW : m_powerW;
     m_powerSamples.append(signedPower);
     while (m_powerSamples.size() > kMaxSamples)
         m_powerSamples.removeFirst();
     emit changed();
-}
-
-bool Battery::writeDirect(const QString &mode, QString *error) {
-    if (!m_chargeModes.contains(mode)) {
-        if (error)
-            *error = tr("This battery has no charge mode “%1”.").arg(mode);
-        return false;
-    }
-    // charge_types is owned by root; Omarchy machines often make it writable
-    // for wheel, and then no password prompt is needed.
-    QFile file(m_dir + "/charge_types");
-    if (file.open(QIODevice::WriteOnly) && file.write(mode.toUtf8() + "\n") > 0 && file.flush())
-        return true;
-    if (error)
-        error->clear();
-    return false;
-}
-
-void Battery::setChargeMode(const QString &mode) {
-    if (busy() || mode == m_chargeMode)
-        return;
-    m_error.clear();
-    QString error;
-    if (writeDirect(mode, &error)) {
-        refresh();
-        return;
-    }
-    if (!error.isEmpty()) {
-        m_error = error;
-        emit changed();
-        return;
-    }
-    // Not writable for this user: ask polkit, which shows its password prompt.
-    m_pendingMode = mode;
-    m_writer.start("pkexec", {"tee", m_dir + "/charge_types"});
-    m_writer.write(mode.toUtf8() + "\n");
-    m_writer.closeWriteChannel();
-    emit changed();
-}
-
-bool Battery::setChargeModeBlocking(const QString &mode, QString *error) {
-    QString directError;
-    if (writeDirect(mode, &directError)) {
-        refresh();
-        return true;
-    }
-    if (!directError.isEmpty()) {
-        if (error)
-            *error = directError;
-        return false;
-    }
-    QProcess process;
-    process.setStandardOutputFile(QProcess::nullDevice());
-    process.start("pkexec", {"tee", m_dir + "/charge_types"});
-    process.write(mode.toUtf8() + "\n");
-    process.closeWriteChannel();
-    if (!process.waitForFinished(120000) || process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
-        if (error)
-            *error = tr("Could not change the charge mode.");
-        return false;
-    }
-    refresh();
-    return m_chargeMode == mode;
 }
 
 void Battery::setHistorySpan(int seconds) {

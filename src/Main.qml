@@ -68,21 +68,6 @@ ApplicationWindow {
             return qsTr("The charger powers the laptop, the battery rests")
         return ""
     }
-    function chargeModeOption(key) {
-        if (key === "Long_Life")
-            return { key: key, label: qsTr("Protect"), hint: qsTr("up to ~%1 %").arg(num(80, 0)) }
-        if (key === "Standard")
-            return { key: key, label: qsTr("Full"), hint: qsTr("up to %1 %").arg(num(100, 0)) }
-        if (key === "Fast")
-            return { key: key, label: qsTr("Fast"), hint: qsTr("%1 %, quicker").arg(num(100, 0)) }
-        if (key === "Adaptive")
-            return { key: key, label: qsTr("Adaptive"), hint: qsTr("firmware decides") }
-        return { key: key, label: key, hint: "" }
-    }
-    function modeOrder(key) {
-        const order = ["Long_Life", "Adaptive", "Standard", "Fast"]
-        return order.indexOf(key) < 0 ? order.length : order.indexOf(key)
-    }
     function profileOption(key) {
         if (key === "power-saver")
             return { key: key, label: qsTr("Power saver"), hint: qsTr("long runtime") }
@@ -98,7 +83,9 @@ ApplicationWindow {
     Shortcut { sequence: "Esc"; context: Qt.ApplicationShortcut; enabled: win.helpVisible; onActivated: win.helpVisible = false }
     Shortcut { sequence: "Q"; context: Qt.ApplicationShortcut; onActivated: Qt.quit() }
     Shortcut { sequence: "Space"; context: Qt.ApplicationShortcut; onActivated: backend.toggleLimit() }
-    Shortcut { sequence: "F"; context: Qt.ApplicationShortcut; onActivated: bat.setChargeMode("Fast") }
+    Shortcut { sequence: "F"; context: Qt.ApplicationShortcut; onActivated: bat.limit.setMode("Fast") }
+    Shortcut { sequences: ["+", "="]; context: Qt.ApplicationShortcut; onActivated: limitControl.nudge(5) }
+    Shortcut { sequence: "-"; context: Qt.ApplicationShortcut; onActivated: limitControl.nudge(-5) }
     Shortcut { sequence: "P"; context: Qt.ApplicationShortcut; onActivated: profiles.cycle() }
     Shortcut { sequence: "C"; context: Qt.ApplicationShortcut; onActivated: win.chartShowsPower = !win.chartShowsPower }
     Shortcut { sequence: "1"; context: Qt.ApplicationShortcut; onActivated: win.setSpan(0) }
@@ -186,7 +173,7 @@ ApplicationWindow {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 Layout.preferredHeight: 180
-                                Layout.minimumHeight: 140
+                                Layout.minimumHeight: 100
                                 value: bat.percent
                                 limit: bat.limitPercent
                                 charging: bat.status === "Charging"
@@ -211,30 +198,10 @@ ApplicationWindow {
                                 font.weight: Font.DemiBold
                                 Layout.topMargin: 4
                             }
-                            ModePicker {
+                            LimitControl {
+                                id: limitControl
                                 Layout.fillWidth: true
-                                visible: bat.chargeModes.length > 0
-                                interactive: !bat.busy
-                                current: bat.chargeMode
-                                // Gentlest first, whatever order the kernel lists them in.
-                                options: bat.chargeModes.slice().sort((a, b) => win.modeOrder(a) - win.modeOrder(b)).map(win.chargeModeOption)
-                                onPicked: key => bat.setChargeMode(key)
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                visible: bat.present && bat.chargeModes.length === 0
-                                text: qsTr("This laptop doesn't let Linux limit charging (no charge_types for the battery).")
-                                color: "#8a8a93"
-                                font.pixelSize: 12
-                                wrapMode: Text.WordWrap
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                visible: bat.error !== ""
-                                text: bat.error
-                                color: win.danger
-                                font.pixelSize: 12
-                                wrapMode: Text.WordWrap
+                                limit: bat.limit
                             }
 
                             GridLayout {

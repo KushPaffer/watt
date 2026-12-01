@@ -8,6 +8,7 @@ HEADERS += \
     src/appusage.h \
     src/backend.h \
     src/battery.h \
+    src/chargelimit.h \
     src/cli.h \
     src/sysmonitor.h \
     src/theme.h \
@@ -18,6 +19,7 @@ SOURCES += \
     src/appusage.cpp \
     src/backend.cpp \
     src/battery.cpp \
+    src/chargelimit.cpp \
     src/cli.cpp \
     src/sysmonitor.cpp \
     src/theme.cpp \

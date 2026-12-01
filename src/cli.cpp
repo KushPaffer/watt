@@ -17,8 +17,10 @@ namespace {
 const char *kUsage =
     "Usage: watt [open]                 open the window\n"
     "       watt status [--json]        battery, charge limit, power profile\n"
-    "       watt limit <protect|full|fast> [--json]\n"
-    "                                   protect stops at about 80 %, full at 100 %\n"
+    "       watt limit <protect|full|50-100|MODE> [--json]\n"
+    "                                   protect stops at about 80 %, full at 100 %;\n"
+    "                                   a number where the laptop allows any limit,\n"
+    "                                   a charge_types mode (Fast, Adaptive, ...) where it has them\n"
     "       watt profile <power-saver|balanced|performance> [--json]\n"
     "       watt skill install          install the agent skill for Claude Code\n";
 
@@ -33,9 +35,14 @@ QJsonObject statusObject(const Battery &battery, const PowerProfiles &profiles) 
         {"energyFullWh", qRound(battery.energyFullWh() * 100) / 100.0},
         {"healthPercent", qRound(battery.health() * 10) / 10.0},
         {"cycles", battery.cycles()},
-        {"chargeMode", battery.chargeMode()},
-        {"chargeModes", QJsonValue::fromVariant(battery.chargeModes())},
+        {"limitMethod", battery.limit()->method()},
         {"limitPercent", battery.limitPercent()},
+        {"limitEnd", battery.limit()->method() == "threshold" ? QJsonValue(battery.limit()->end()) : QJsonValue()},
+        {"limitStart", battery.limit()->hasStart() ? QJsonValue(battery.limit()->start()) : QJsonValue()},
+        {"limitPersistent", battery.limit()->persistent()},
+        {"protecting", battery.limit()->protecting()},
+        {"chargeMode", battery.limit()->mode()},
+        {"chargeModes", QJsonValue::fromVariant(battery.limit()->modes())},
         {"minutesRemaining", battery.minutesRemaining()},
         {"powerProfile", profiles.active()},
     };
@@ -62,26 +69,38 @@ int printStatus(bool json) {
     }
     out << "Battery   " << battery.percent() << " % (" << battery.status() << ")\n"
         << "Power     " << QString::number(battery.powerW(), 'f', 1) << " W\n"
-        << "Limit     " << battery.chargeMode() << " (" << battery.limitPercent() << " %)\n"
+        << "Limit     " << battery.limitPercent() << " %"
+        << (battery.limit()->method().isEmpty() ? QString(" (not adjustable on this laptop)")
+            : battery.limit()->mode().isEmpty() ? QString(" (%1)").arg(battery.limit()->method())
+                                                : QString(" (%1, %2)").arg(battery.limit()->method(), battery.limit()->mode()))
+        << "\n"
         << "Health    " << QString::number(battery.health(), 'f', 1) << " %, " << battery.cycles() << " cycles\n"
         << "Profile   " << (profiles.active().isEmpty() ? "-" : profiles.active()) << "\n";
     return 0;
 }
 
 int setLimit(const QString &name, bool json) {
-    static const QHash<QString, QString> modes{
-        {"protect", "Long_Life"}, {"full", "Standard"}, {"fast", "Fast"},
-        {"Long_Life", "Long_Life"}, {"Standard", "Standard"}, {"Fast", "Fast"}};
-    if (!modes.contains(name))
-        return fail("unknown limit \"" + name + "\", use protect, full, or fast", json);
     Battery battery({}, {}, false);
     if (!battery.present())
         return fail("no battery found", json);
-    if (battery.chargeModes().isEmpty())
-        return fail("this battery has no charge modes (no charge_types in sysfs)", json);
+    ChargeLimit *limit = battery.limit();
+    if (limit->method().isEmpty())
+        return fail("this laptop doesn't let Linux limit charging (no charge threshold, charge_types, or conservation mode)", json);
+
     QString error;
-    if (!battery.setChargeModeBlocking(modes.value(name), &error))
-        return fail(error, json);
+    bool isNumber = false;
+    const int percent = name.toInt(&isNumber);
+    bool ok;
+    if (name == "protect" || name == "full")
+        ok = limit->protectBlocking(name == "protect", &error);
+    else if (name == "fast")
+        ok = limit->setModeBlocking("Fast", &error);
+    else if (isNumber)
+        ok = limit->setEndBlocking(percent, &error);
+    else
+        ok = limit->setModeBlocking(name, &error);
+    if (!ok)
+        return fail(error.isEmpty() ? QString("the charge limit was not changed") : error, json);
     return printStatus(json);
 }
 

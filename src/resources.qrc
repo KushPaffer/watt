@@ -6,6 +6,7 @@
         <file alias="ChargeRing.qml">ChargeRing.qml</file>
         <file alias="HelpOverlay.qml">HelpOverlay.qml</file>
         <file alias="HistoryChart.qml">HistoryChart.qml</file>
+        <file alias="LimitControl.qml">LimitControl.qml</file>
         <file alias="ModePicker.qml">ModePicker.qml</file>
         <file alias="Sparkline.qml">Sparkline.qml</file>
         <file alias="StatTile.qml">StatTile.qml</file>

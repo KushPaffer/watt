@@ -3,20 +3,38 @@
 ![Watt](screenshot.png)
 
 Battery care and power use for an Omarchy laptop, in the spirit of AlDente:
-cap charging at about 80 % so a laptop that lives on the charger keeps its
-battery young, see where the power goes, and switch power profiles, all in
-one window that follows the Omarchy theme and language.
+cap charging so a laptop that lives on the charger keeps its battery young,
+see where the power goes, and switch power profiles, all in one window that
+follows the Omarchy theme and language.
 
-- **Charge limit**: Protect (~80 %, Lenovo's Long_Life conservation mode),
-  Full (100 %), or Fast, through the battery's `charge_types` in sysfs. When
-  that file isn't writable for you, polkit asks for your password.
+- **Charge limit**, through whatever your laptop offers Linux:
+
+  | Laptop | Control in sysfs | In Watt |
+  |---|---|---|
+  | ThinkPad, ASUS, Framework, Huawei, LG, MSI, Samsung Galaxy Book, System76, Toshiba | `charge_control_end_threshold` (+ start) | a slider, 50–100 % |
+  | Dell | thresholds + `charge_types` | the slider plus Adaptive, Standard, Fast |
+  | Lenovo IdeaPad, Yoga, Legion (newer kernels) | `charge_types` | Protect (~80 %), Full, Fast |
+  | older Lenovo IdeaPad, Samsung | `conservation_mode`, `battery_life_extender` | Protect on or off |
+
+  With a start threshold, charging resumes 5 points below the limit. Some
+  firmware only takes a few values (Toshiba and LG only 80 and 100);
+  Watt reads back what the laptop kept and says so. If none of these exists,
+  Watt says that the laptop can't limit charging.
+
+  The package's udev rule hands these files to the `wheel` group, so no
+  password is needed, and applies the saved limit again at every boot, since
+  many laptops forget it (`/var/lib/watt/charge-limit`,
+  `watt-restore.service`). Without the package, polkit asks for your
+  password and the limit lasts until the next restart.
 - **Charge and power history** for the last hour, 6 hours, day, or week, from
   UPower, with charging periods marked along the bottom and the limit as a
   dashed line.
 - **Energy by app**: Linux has no per-process energy meter, so Watt splits
-  the chip's measured power (amdgpu's PPT sensor) by each app's CPU time and
-  GPU time (DRM fdinfo). Whatever the battery delivers beyond the chip shows
-  as "Display, Wi-Fi & rest". Helper processes count toward the app that
+  the chip's measured power (amdgpu's PPT sensor on AMD) by each app's CPU
+  time and GPU time (DRM fdinfo). Whatever the battery delivers beyond the
+  chip shows as "Display, Wi-Fi & rest". Where the chip's power can't be read
+  (Intel keeps RAPL root-only), the battery's draw is split instead, so the
+  list fills while on battery. Helper processes count toward the app that
   started them when they run the same binary (browser tabs, Electron).
 - **System**: CPU, GPU, memory, chip power, fan, and how full the SSD is,
   with sparklines.
@@ -25,15 +43,16 @@ one window that follows the Omarchy theme and language.
 
 ## Shortcuts
 
-| Key   | Action                                           |
-|-------|--------------------------------------------------|
-| Space | Switch between the ~80 % limit and a full charge |
-| F     | Fast charging                                    |
-| P     | Next power profile                               |
-| C     | Chart: charge level or power draw                |
-| 1 – 4 | Chart period: 1 h, 6 h, 24 h, 7 days             |
-| ?     | Show or hide shortcuts                           |
-| Q     | Quit                                             |
+| Key   | Action                                                  |
+|-------|---------------------------------------------------------|
+| Space | Switch between protecting the battery and a full charge |
+| + / - | Raise or lower the charge limit (slider laptops)        |
+| F     | Fast charging                                           |
+| P     | Next power profile                                      |
+| C     | Chart: charge level or power draw                       |
+| 1 – 4 | Chart period: 1 h, 6 h, 24 h, 7 days                    |
+| ?     | Show or hide shortcuts                                  |
+| Q     | Quit                                                    |
 
 ## Command line
 
@@ -41,7 +60,9 @@ Every command takes `--json`, exits 0 or 1, and prints errors on stderr.
 
 ```sh
 watt status --json
-watt limit protect        # or full, fast
+watt limit protect        # ~80 % on any laptop that can; or full
+watt limit 70             # any percentage, where the laptop allows it
+watt limit fast           # or another charge mode the battery lists
 watt profile balanced     # or power-saver, performance
 watt skill install        # teaches Claude Code these commands
 ```
@@ -57,6 +78,10 @@ bin/install   # makepkg -fsi, puts Watt in the app launcher
 Needs `qmake6`, `make`, a C++ compiler, and Qt 6 (base, declarative,
 wayland), all part of Omarchy.
 
+To try the window against another laptop's controls, point it at a folder
+laid out like `/sys/class/power_supply`:
+`WATT_POWER_SUPPLY=/tmp/fake-thinkpad build/watt`.
+
 ## Bar widget
 
 `bar/` is an Omarchy shell plugin (`kushpaffer.watt`): a bolt colored by the
@@ -64,7 +89,8 @@ power profile (green for power saver, the bar's own color for balanced, red
 for performance), with an accent dot while charging. At 15 % or less, off the
 charger, it switches to the theme's urgent color and pulses. A left click
 opens a small overview like Omarchy's own popups (charge, draw, time left,
-health, and buttons for the charge limit and power profile); a right click
+health, the charge limit as a slider or buttons, whichever the laptop has,
+and the power profile); a right click
 opens Watt, a middle click refreshes. Copy it
 to `~/.config/omarchy/plugins/watt` and add it with
 `omarchy bar put kushpaffer.watt`.

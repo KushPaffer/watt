@@ -60,6 +60,8 @@ Item {
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -4
         spacing: 2
+        // Shrinks with the ring when the card is short (Dell's extra modes).
+        scale: Math.min(1, Math.min(ring.width, ring.height) / 180)
 
         Row {
             anchors.horizontalCenter: parent.horizontalCenter

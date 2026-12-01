@@ -14,9 +14,6 @@
   "cycles": "%1 cycles",
   "energyLabel": "Energy",
   "limitHeader": "Charge limit",
-  "limitProtect": "~%1 %",
-  "limitFull": "%1 %",
-  "limitFast": "Fast",
   "limitTip.Long_Life": "Gentle on the battery: stops at about 80 %",
   "limitTip.Standard": "Charges normally to 100 %",
   "limitTip.Fast": "Charges quickly to 100 %, harder on the battery",
@@ -24,5 +21,14 @@
   "profileSaver": "Saver",
   "profileBalanced": "Balanced",
   "profilePerformance": "Performance",
-  "popupHint": "Right-click the icon to open Watt"
+  "popupHint": "Right-click the icon to open Watt",
+  "mode.Long_Life": "Protect",
+  "mode.Standard": "Full",
+  "mode.Fast": "Fast",
+  "mode.Adaptive": "Adaptive",
+  "mode.Custom": "Custom",
+  "limitTip.Adaptive": "The firmware decides from how you charge",
+  "limitTip.Custom": "Stops at the slider's limit",
+  "limitTip.switch": "The firmware's conservation mode, stops at about 60–80 %",
+  "noLimit": "This laptop doesn't let Linux limit charging."
 }

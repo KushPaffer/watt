@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "id": "kushpaffer.watt",
   "name": "Watt",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": "kushpaffer",
-  "description": "Blitz in der Leiste: Farbe zeigt das Energieprofil, Punkt beim Laden, pulsiert bei wenig Akku; Klick öffnet eine Übersicht mit Ladegrenze und Profil, Rechtsklick öffnet Watt.",
+  "description": "Blitz in der Leiste: Farbe zeigt das Energieprofil, Punkt beim Laden, pulsiert bei wenig Akku; Klick öffnet eine Übersicht mit Ladegrenze (Regler oder Modi, je nach Laptop) und Profil, Rechtsklick öffnet Watt.",
   "kinds": [
     "bar-widget"
   ],

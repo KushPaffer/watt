@@ -1,0 +1,9 @@
+post_install() {
+    # Grants the controls now, instead of at the next boot.
+    systemctl start watt-restore.service 2>/dev/null || true
+    echo "Watt: the charge limit can now be changed without a password by members of wheel."
+}
+
+post_upgrade() {
+    post_install
+}

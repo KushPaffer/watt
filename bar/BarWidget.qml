@@ -22,16 +22,24 @@ Panel {
   // nor a process heavier than sh in the background.
   property int percent: -1
   property string status: ""
-  property string mode: ""
   property string profile: ""
   // The popup's details come from `watt status --json`, only while it's open.
   property var info: null
   property bool missing: false
 
-  readonly property int limit: mode === "Long_Life" ? 80 : 100
+  // Whatever the laptop's control (threshold, charge mode, conservation
+  // switch), Watt reports where charging stops.
+  readonly property string method: info ? info.limitMethod || "" : ""
+  readonly property int limit: info ? info.limitPercent : 100
+  readonly property string mode: info ? info.chargeMode || "" : ""
   readonly property bool charging: status === "Charging"
   readonly property bool low: percent >= 0 && percent <= 15 && !charging
-  readonly property var modes: info && info.chargeModes ? info.chargeModes : ["Long_Life", "Standard"]
+  readonly property var modes: (info && info.chargeModes ? info.chargeModes : [])
+    .filter(function(m) { return m !== "Trickle" && m !== "Bypass" })
+    .sort(function(a, b) {
+      const order = ["Long_Life", "Custom", "Adaptive", "Standard", "Fast"]
+      return order.indexOf(a) - order.indexOf(b)
+    }).slice(0, 4)
 
   readonly property color fg: root.bar ? root.bar.foreground : Commons.Color.foreground
   readonly property color dim: Qt.darker(fg, 1.55)
@@ -79,11 +87,10 @@ Panel {
     if (root.opened && !details.running) details.running = true
   }
 
-  function setLimit(m) {
-    if (runner.running || m === root.mode) return
-    const arg = m === "Long_Life" ? "protect" : m === "Fast" ? "fast" : "full"
-    root.mode = m
-    runner.command = ["watt", "limit", arg]
+  // `watt limit` takes protect, full, a percentage, or a charge mode.
+  function setLimit(arg) {
+    if (runner.running) return
+    runner.command = ["watt", "limit", String(arg)]
     runner.running = true
   }
 
@@ -110,7 +117,7 @@ Panel {
 
   Process {
     id: reader
-    command: ["sh", "-c", "b=$(ls -d /sys/class/power_supply/BAT* | head -1); cat \"$b/capacity\" \"$b/status\" \"$b/charge_types\" 2>/dev/null; busctl get-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile 2>/dev/null"]
+    command: ["sh", "-c", "b=$(ls -d /sys/class/power_supply/BAT* | head -1); cat \"$b/capacity\" \"$b/status\" 2>/dev/null; busctl get-property org.freedesktop.UPower.PowerProfiles /org/freedesktop/UPower/PowerProfiles org.freedesktop.UPower.PowerProfiles ActiveProfile 2>/dev/null"]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
@@ -118,9 +125,7 @@ Panel {
         const p = parseInt(lines[0])
         root.percent = isNaN(p) ? -1 : Math.max(0, Math.min(100, p))
         root.status = (lines[1] || "").trim()
-        const m = /\[([^\]]+)\]/.exec(lines[2] || "")
-        root.mode = m ? m[1] : ""
-        const active = /"([^"]+)"/.exec(lines[3] || "")
+        const active = /"([^"]+)"/.exec(lines[2] || "")
         root.profile = active ? active[1] : ""
       }
     }
@@ -299,25 +304,70 @@ Panel {
             foreground: root.fg
             fontFamily: root.fontFamily
           }
+          // Any percentage: applied when the handle is let go.
+          Item {
+            visible: root.method === "threshold"
+            width: parent.width
+            implicitHeight: limitSlider.implicitHeight
+            PanelSlider {
+              id: limitSlider
+              bar: root.bar
+              anchors.left: parent.left
+              anchors.right: limitValue.left
+              anchors.rightMargin: Style.space(10)
+              anchors.verticalCenter: parent.verticalCenter
+              minimum: 50
+              maximum: 100
+              step: 5
+              integer: true
+              tickCount: 11
+              value: root.limit
+              onReleased: function(v) { root.setLimit(Math.round(v / 5) * 5) }
+            }
+            Text {
+              id: limitValue
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              width: Style.space(44)
+              horizontalAlignment: Text.AlignRight
+              textFormat: Text.PlainText
+              text: root.num(Math.round((limitSlider.dragging ? limitSlider.liveValue : root.limit) / 5) * 5, 0) + " %"
+              color: root.fg
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+            }
+          }
           ButtonGroup {
-            enabled: root.mode !== "" && !root.missing
+            visible: root.modes.length > 0
+            enabled: !root.missing
             focusable: false
             foreground: root.fg
             fontFamily: root.fontFamily
             fontSize: Style.font.bodySmall
             value: root.mode
-            options: root.modes.slice().sort(function(a, b) {
-              const order = ["Long_Life", "Standard", "Fast"]
-              return order.indexOf(a) - order.indexOf(b)
-            }).map(function(m) {
-              return {
-                value: m,
-                label: m === "Long_Life" ? strings.t("limitProtect").arg(root.num(80, 0))
-                     : m === "Fast" ? strings.t("limitFast") : strings.t("limitFull").arg(root.num(100, 0)),
-                tooltip: strings.t("limitTip." + m)
-              }
+            options: root.modes.map(function(m) {
+              return { value: m, label: strings.t("mode." + m) !== "mode." + m ? strings.t("mode." + m) : m,
+                       tooltip: strings.t("limitTip." + m) !== "limitTip." + m ? strings.t("limitTip." + m) : "" }
             })
             onChanged: function(v) { root.setLimit(v) }
+          }
+          ButtonGroup {
+            visible: root.method === "switch"
+            enabled: !root.missing
+            focusable: false
+            foreground: root.fg
+            fontFamily: root.fontFamily
+            fontSize: Style.font.bodySmall
+            value: root.limit < 100 ? "protect" : "full"
+            options: [
+              { value: "protect", label: strings.t("mode.Long_Life"), tooltip: strings.t("limitTip.switch") },
+              { value: "full", label: strings.t("mode.Standard") }
+            ]
+            onChanged: function(v) { root.setLimit(v) }
+          }
+          Caption {
+            visible: !!root.info && root.method === ""
+            text: strings.t("noLimit")
           }
         }
 

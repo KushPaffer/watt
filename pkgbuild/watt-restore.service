@@ -1,0 +1,7 @@
+[Unit]
+Description=Apply Watt's battery charge limit
+Documentation=https://github.com/KushPaffer/watt
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/watt/watt-restore

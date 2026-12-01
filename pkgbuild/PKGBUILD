@@ -1,11 +1,12 @@
 pkgname=watt
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
-pkgdesc='Battery charge limit, power use per app, and system load in one window'
+pkgdesc='Battery charge limit for any laptop, power use per app, and system load in one window'
 arch=('x86_64' 'aarch64')
 license=('MIT')
 depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'upower' 'power-profiles-daemon' 'polkit')
 makedepends=('gcc' 'make')
+install=watt.install
 source=()
 sha256sums=()
 
@@ -20,4 +21,8 @@ package() {
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 "$startdir/watt.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/watt.svg"
   install -Dm644 "$startdir/watt.desktop" "$pkgdir/usr/share/applications/watt.desktop"
+  install -Dm755 "$startdir/watt-restore" "$pkgdir/usr/lib/watt/watt-restore"
+  install -Dm644 "$startdir/70-watt.rules" "$pkgdir/usr/lib/udev/rules.d/70-watt.rules"
+  install -Dm644 "$startdir/watt-restore.service" "$pkgdir/usr/lib/systemd/system/watt-restore.service"
+  install -Dm644 "$startdir/watt.tmpfiles" "$pkgdir/usr/lib/tmpfiles.d/watt.conf"
 }

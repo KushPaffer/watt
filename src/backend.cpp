@@ -131,12 +131,18 @@ void Backend::tick() {
     m_profiles.refresh();
     // On battery, what the battery delivers beyond the chip goes to the
     // display, Wi-Fi, and the rest of the laptop.
-    const double chip = qMax(0.0, m_system.chipW());
-    const double rest = m_battery.status() == "Discharging" && m_system.chipW() >= 0
-                            ? qMax(0.0, m_battery.powerW() - chip) : 0;
-    m_apps.sample(chip, rest);
+    const bool discharging = m_battery.status() == "Discharging";
+    if (m_system.chipW() >= 0) {
+        const double chip = m_system.chipW();
+        m_apps.sample(chip, discharging ? qMax(0.0, m_battery.powerW() - chip) : 0);
+    } else {
+        // No readable chip power (Intel keeps RAPL root-only, most discrete
+        // GPUs report none): on battery the whole draw is split by CPU time,
+        // on the charger there is nothing to measure against.
+        m_apps.sample(discharging ? m_battery.powerW() : 0, 0);
+    }
 }
 
 void Backend::toggleLimit() {
-    m_battery.setChargeMode(m_battery.chargeMode() == "Long_Life" ? "Standard" : "Long_Life");
+    m_battery.limit()->toggle();
 }

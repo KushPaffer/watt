@@ -58,7 +58,7 @@ public:
     AppUsage *apps() { return &m_apps; }
     PowerProfiles *profiles() { return &m_profiles; }
 
-    // Space in the window: switches between the ~80 % limit and a full charge.
+    // Space in the window: switches between protecting the battery (~80 %) and a full charge.
     Q_INVOKABLE void toggleLimit();
 
 private:
