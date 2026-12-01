@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Watt
+Comment=Battery charge limit, power use per app, and system load
+Comment[de]=Akku-Ladegrenze, Verbrauch pro App und Systemauslastung
+Exec=watt open
+Icon=watt
+Terminal=false
+Categories=Utility;System;Monitor;
+Keywords=battery;power;charge;limit;aldente;cpu;akku;ladegrenze;
+StartupWMClass=watt

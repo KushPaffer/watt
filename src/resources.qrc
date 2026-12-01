@@ -1,0 +1,15 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="Main.qml">Main.qml</file>
+        <file alias="Bolt.qml">Bolt.qml</file>
+        <file alias="CardBox.qml">CardBox.qml</file>
+        <file alias="ChargeRing.qml">ChargeRing.qml</file>
+        <file alias="HelpOverlay.qml">HelpOverlay.qml</file>
+        <file alias="HistoryChart.qml">HistoryChart.qml</file>
+        <file alias="ModePicker.qml">ModePicker.qml</file>
+        <file alias="Sparkline.qml">Sparkline.qml</file>
+        <file alias="StatTile.qml">StatTile.qml</file>
+        <file alias="i18n/de.json">i18n/de.json</file>
+        <file alias="skill/SKILL.md">skill/SKILL.md</file>
+    </qresource>
+</RCC>
