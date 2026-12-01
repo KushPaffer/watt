@@ -5,10 +5,10 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: win
-    width: 1200
-    height: 800
-    minimumWidth: 980
-    minimumHeight: 720
+    width: 1080
+    height: 700
+    minimumWidth: 940
+    minimumHeight: 640
     visible: true
     title: "Watt"
     color: "#0e0e10"
@@ -21,7 +21,6 @@ ApplicationWindow {
     readonly property var sys: backend.system
     readonly property var usage: backend.apps
     readonly property var profiles: backend.profiles
-    readonly property var nas: backend.nas
     readonly property color danger: "#ff6b6b"
     readonly property var spans: [3600, 21600, 86400, 604800]
 
@@ -183,12 +182,11 @@ ApplicationWindow {
                             spacing: 12
 
                             ChargeRing {
-                                // The ring takes whatever height is left, so the
-                                // NAS tile fits without pushing the rest out.
+                                // The ring takes whatever height is left over.
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
-                                Layout.preferredHeight: 220
-                                Layout.minimumHeight: 150
+                                Layout.preferredHeight: 180
+                                Layout.minimumHeight: 140
                                 value: bat.percent
                                 limit: bat.limitPercent
                                 charging: bat.status === "Charging"
@@ -237,23 +235,6 @@ ApplicationWindow {
                                 color: win.danger
                                 font.pixelSize: 12
                                 wrapMode: Text.WordWrap
-                            }
-
-                            // The NAS pool, when /etc/fstab mounts network shares.
-                            StatTile {
-                                visible: nas.configured
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: 82
-                                Layout.topMargin: 2
-                                label: !nas.checked ? qsTr("NAS")
-                                       : nas.online ? qsTr("NAS · online") : qsTr("NAS · not reachable")
-                                value: nas.online ? qsTr("%1 of %2 TB").arg(win.num(nas.usedTB, 1)).arg(win.num(nas.totalTB, 1)) : "–"
-                                detail: !nas.checked ? qsTr("Checking %1 …").arg(nas.host)
-                                        : nas.online ? qsTr("%1 TB free · %2 % used").arg(win.num(nas.totalTB - nas.usedTB, 1))
-                                                                                  .arg(win.num(100 * nas.usedTB / Math.max(nas.totalTB, 0.001), 0))
-                                        : qsTr("%1 doesn't answer – away from home?").arg(nas.host)
-                                level: nas.online && nas.totalTB > 0 ? nas.usedTB / nas.totalTB : -1
-                                warning: level >= 0.9
                             }
 
                             GridLayout {
@@ -416,25 +397,16 @@ ApplicationWindow {
                                 }
                                 StatTile {
                                     Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1
-                                    label: qsTr("Battery power")
-                                    value: bat.powerW > 0 ? qsTr("%1 W").arg(win.num(bat.powerW, 1)) : "–"
-                                    detail: qsTr("last 5 minutes")
-                                    history: bat.powerSamples.map(v => Math.abs(v))
-                                    maximum: 20
-                                }
-                                StatTile {
-                                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1
                                     label: qsTr("Fan")
                                     value: sys.fanRpm > 0 ? qsTr("%1 rpm").arg(win.num(sys.fanRpm, 0)) : sys.fanRpm === 0 ? qsTr("off") : "–"
                                     detail: ""
                                     level: sys.fanRpm >= 0 ? sys.fanRpm / 6000 : -1
                                 }
                                 StatTile {
-                                    Layout.columnSpan: 2
-                                    Layout.fillWidth: true; Layout.fillHeight: true
+                                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1
                                     label: qsTr("SSD")
-                                    value: qsTr("%1 of %2 GB").arg(win.num(sys.diskUsedGB, 0)).arg(win.num(sys.diskTotalGB, 0))
-                                    detail: qsTr("%1 GB free").arg(win.num(sys.diskTotalGB - sys.diskUsedGB, 0))
+                                    value: qsTr("%1 GB").arg(win.num(sys.diskUsedGB, 0))
+                                    detail: qsTr("of %1 GB").arg(win.num(sys.diskTotalGB, 0))
                                             + (sys.diskTemp >= 0 ? " · " + qsTr("%1 °C").arg(win.num(sys.diskTemp, 0)) : "")
                                     level: sys.diskTotalGB > 0 ? sys.diskUsedGB / sys.diskTotalGB : -1
                                     warning: level >= 0.9

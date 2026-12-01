@@ -9,7 +9,6 @@ HEADERS += \
     src/backend.h \
     src/battery.h \
     src/cli.h \
-    src/nasmonitor.h \
     src/sysmonitor.h \
     src/theme.h \
     src/translator.h
@@ -20,7 +19,6 @@ SOURCES += \
     src/backend.cpp \
     src/battery.cpp \
     src/cli.cpp \
-    src/nasmonitor.cpp \
     src/sysmonitor.cpp \
     src/theme.cpp \
     src/translator.cpp

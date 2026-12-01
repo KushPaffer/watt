@@ -5,6 +5,6 @@ TEMPLATE = app
 
 INCLUDEPATH += ../src
 
-HEADERS += ../src/nasmonitor.h ../src/appusage.h ../src/battery.h ../src/sysmonitor.h ../src/theme.h ../src/translator.h
-SOURCES += watt_tests.cpp ../src/nasmonitor.cpp ../src/appusage.cpp ../src/battery.cpp ../src/sysmonitor.cpp ../src/theme.cpp ../src/translator.cpp
+HEADERS += ../src/appusage.h ../src/battery.h ../src/sysmonitor.h ../src/theme.h ../src/translator.h
+SOURCES += watt_tests.cpp ../src/appusage.cpp ../src/battery.cpp ../src/sysmonitor.cpp ../src/theme.cpp ../src/translator.cpp
 RESOURCES += ../src/resources.qrc
