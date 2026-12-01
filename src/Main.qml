@@ -8,7 +8,7 @@ ApplicationWindow {
     width: 1200
     height: 800
     minimumWidth: 980
-    minimumHeight: 680
+    minimumHeight: 720
     visible: true
     title: "Watt"
     color: "#0e0e10"
@@ -21,6 +21,7 @@ ApplicationWindow {
     readonly property var sys: backend.system
     readonly property var usage: backend.apps
     readonly property var profiles: backend.profiles
+    readonly property var nas: backend.nas
     readonly property color danger: "#ff6b6b"
     readonly property var spans: [3600, 21600, 86400, 604800]
 
@@ -182,9 +183,12 @@ ApplicationWindow {
                             spacing: 12
 
                             ChargeRing {
+                                // The ring takes whatever height is left, so the
+                                // NAS tile fits without pushing the rest out.
                                 Layout.fillWidth: true
+                                Layout.fillHeight: true
                                 Layout.preferredHeight: 220
-                                Layout.minimumHeight: 180
+                                Layout.minimumHeight: 150
                                 value: bat.percent
                                 limit: bat.limitPercent
                                 charging: bat.status === "Charging"
@@ -235,7 +239,22 @@ ApplicationWindow {
                                 wrapMode: Text.WordWrap
                             }
 
-                            Item { Layout.fillHeight: true }
+                            // The NAS pool, when /etc/fstab mounts network shares.
+                            StatTile {
+                                visible: nas.configured
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 82
+                                Layout.topMargin: 2
+                                label: !nas.checked ? qsTr("NAS")
+                                       : nas.online ? qsTr("NAS · online") : qsTr("NAS · not reachable")
+                                value: nas.online ? qsTr("%1 of %2 TB").arg(win.num(nas.usedTB, 1)).arg(win.num(nas.totalTB, 1)) : "–"
+                                detail: !nas.checked ? qsTr("Checking %1 …").arg(nas.host)
+                                        : nas.online ? qsTr("%1 TB free · %2 % used").arg(win.num(nas.totalTB - nas.usedTB, 1))
+                                                                                  .arg(win.num(100 * nas.usedTB / Math.max(nas.totalTB, 0.001), 0))
+                                        : qsTr("%1 doesn't answer – away from home?").arg(nas.host)
+                                level: nas.online && nas.totalTB > 0 ? nas.usedTB / nas.totalTB : -1
+                                warning: level >= 0.9
+                            }
 
                             GridLayout {
                                 Layout.fillWidth: true

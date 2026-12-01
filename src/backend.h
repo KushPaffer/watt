@@ -10,6 +10,7 @@ class QDBusInterface;
 
 #include "appusage.h"
 #include "battery.h"
+#include "nasmonitor.h"
 #include "sysmonitor.h"
 
 // power-profiles-daemon's active profile (power-saver, balanced, performance).
@@ -49,6 +50,7 @@ class Backend : public QObject {
     Q_PROPERTY(SystemMonitor *system READ system CONSTANT)
     Q_PROPERTY(AppUsage *apps READ apps CONSTANT)
     Q_PROPERTY(PowerProfiles *profiles READ profiles CONSTANT)
+    Q_PROPERTY(NasMonitor *nas READ nas CONSTANT)
 
 public:
     explicit Backend(QObject *parent = nullptr);
@@ -57,6 +59,7 @@ public:
     SystemMonitor *system() { return &m_system; }
     AppUsage *apps() { return &m_apps; }
     PowerProfiles *profiles() { return &m_profiles; }
+    NasMonitor *nas() { return &m_nas; }
 
     // Space in the window: switches between the ~80 % limit and a full charge.
     Q_INVOKABLE void toggleLimit();
@@ -68,5 +71,6 @@ private:
     SystemMonitor m_system;
     AppUsage m_apps;
     PowerProfiles m_profiles;
+    NasMonitor m_nas;
     QTimer m_timer, m_historyTimer;
 };

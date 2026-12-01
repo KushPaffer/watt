@@ -4,6 +4,7 @@
 #include <QtTest>
 
 #include "appusage.h"
+#include "nasmonitor.h"
 #include "battery.h"
 #include "sysmonitor.h"
 #include "theme.h"
@@ -130,6 +131,29 @@ private slots:
         QCOMPARE(watts.value("browser"), 2.0);
         QVERIFY(!watts.contains("idle"));
         QVERIFY(AppUsage::attribute({{"a", 1}}, 0).isEmpty());
+    }
+
+    void findsNasSharesInFstab()
+    {
+        const auto shares = NasMonitor::parseFstab(
+            "UUID=abc / btrfs rw 0 0\n"
+            "# 10.0.0.9:/old /mnt/old nfs defaults 0 0\n"
+            "192.168.2.143:/volume1/images /home/u/NAS/images nfs _netdev,noauto 0 0\n"
+            "192.168.2.143:/volume1/my\\040films /home/u/NAS/my\\040films nfs4 _netdev 0 0\n"
+            "//10.0.0.5/other /mnt/other cifs guest 0 0\n");
+        QCOMPARE(shares.size(), 2);
+        QCOMPARE(shares[0].host, QString("192.168.2.143"));
+        QCOMPARE(shares[1].target, QString("/home/u/NAS/my films"));
+        QVERIFY(NasMonitor::parseFstab("UUID=abc / btrfs rw 0 0\n").isEmpty());
+    }
+
+    void unmountedSharesAreOffline()
+    {
+        // A plain directory is not a mount of its own, so nothing is counted.
+        QTemporaryDir dir;
+        const auto pool = NasMonitor::measure({dir.path(), dir.path() + "/missing"});
+        QVERIFY(!pool.online);
+        QCOMPARE(pool.totalBytes, 0.0);
     }
 
     void themeFallsBack()

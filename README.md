@@ -20,6 +20,9 @@ one window that follows the Omarchy theme and language.
   started them when they run the same binary (browser tabs, Electron).
 - **System**: CPU, GPU, memory, chip power, battery power, fan, and how
   full the SSD is, with sparklines.
+- **NAS**: when `/etc/fstab` mounts NFS or SMB shares, the storage pool
+  behind them (shares on the same pool count once), read in the background
+  so a NAS that's out of reach never freezes the window.
 - **Power profile**: power-saver, balanced, or performance via
   power-profiles-daemon.
 
