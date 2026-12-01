@@ -7,6 +7,7 @@
 #include <QDBusVariant>
 #include <QDBusArgument>
 #include <QVariantMap>
+#include <QStandardPaths>
 
 namespace {
 
@@ -24,7 +25,32 @@ QDBusInterface *profilesInterface() {
     return nullptr;
 }
 
+// UPower's view of the power source, the same signal Omarchy saves under.
+bool onBattery() {
+    QDBusInterface upower("org.freedesktop.UPower", "/org/freedesktop/UPower", "org.freedesktop.UPower",
+                          QDBusConnection::systemBus());
+    return upower.isValid() && upower.property("OnBattery").toBool();
+}
+
 } // namespace
+
+QStringList PowerProfiles::setCommand(const QString &profile, bool onBattery, bool omarchy) {
+    if (!omarchy)
+        return {"powerprofilesctl", "set", profile};
+    // Omarchy remembers one profile for battery and one for the charger and
+    // puts it back at boot and whenever the charger is plugged or pulled.
+    // Saving the choice under both makes the last one picked the one that
+    // stays; the current source goes last, so its switch is the one in effect.
+    const QString current = onBattery ? "battery" : "ac";
+    const QString other = onBattery ? "ac" : "battery";
+    return {"sh", "-c", "omarchy-powerprofiles-set \"$1\" \"$3\" >/dev/null && omarchy-powerprofiles-set \"$2\" \"$3\"",
+            "sh", other, current, profile};
+}
+
+static QStringList commandFor(const QString &profile) {
+    return PowerProfiles::setCommand(profile, onBattery(),
+                                     !QStandardPaths::findExecutable("omarchy-powerprofiles-set").isEmpty());
+}
 
 PowerProfiles::PowerProfiles(QObject *parent) : QObject(parent) {
     connect(&m_setter, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
@@ -87,10 +113,12 @@ void PowerProfiles::refresh() {
 }
 
 void PowerProfiles::set(const QString &profile) {
-    if (profile == m_active || m_setter.state() != QProcess::NotRunning)
+    // Picking the active profile again still saves it for both sources.
+    if (m_setter.state() != QProcess::NotRunning)
         return;
     m_error.clear();
-    m_setter.start("powerprofilesctl", {"set", profile});
+    const QStringList command = commandFor(profile);
+    m_setter.start(command.first(), command.mid(1));
 }
 
 void PowerProfiles::cycle() {
@@ -101,12 +129,13 @@ void PowerProfiles::cycle() {
 
 bool PowerProfiles::setBlocking(const QString &profile, QString *error) {
     QProcess process;
-    process.start("powerprofilesctl", {"set", profile});
+    const QStringList command = commandFor(profile);
+    process.start(command.first(), command.mid(1));
     if (!process.waitForFinished(30000) || process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
         if (error)
             *error = QString::fromUtf8(process.readAllStandardError()).trimmed();
         if (error && error->isEmpty())
-            *error = "powerprofilesctl failed";
+            *error = "switching the power profile failed";
         return false;
     }
     refresh();

@@ -1,9 +1,11 @@
 #include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
+#include <QProcess>
 #include <QtTest>
 
 #include "appusage.h"
+#include "backend.h"
 #include "battery.h"
 #include "chargelimit.h"
 #include "sysmonitor.h"
@@ -172,6 +174,27 @@ private slots:
         QCOMPARE(ChargeLimit::parseState(ChargeLimit::formatState(values)), values);
         QCOMPARE(ChargeLimit::startFor(80), 75);
         QCOMPARE(ChargeLimit::startFor(100), 0);
+    }
+
+    void savesTheProfileForBothSources()
+    {
+        QCOMPARE(PowerProfiles::setCommand("balanced", true, false), QStringList({"powerprofilesctl", "set", "balanced"}));
+
+        // A stand-in for Omarchy's command that logs its calls.
+        QTemporaryDir dir;
+        write(dir.path() + "/omarchy-powerprofiles-set", "#!/bin/sh\necho \"$1 $2\" >> \"$LOG\"\n");
+        QFile::setPermissions(dir.path() + "/omarchy-powerprofiles-set", QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        const QStringList command = PowerProfiles::setCommand("performance", true, true);
+        QProcess process;
+        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        env.insert("PATH", dir.path() + ":" + env.value("PATH"));
+        env.insert("LOG", dir.path() + "/log");
+        process.setProcessEnvironment(env);
+        process.start(command.first(), command.mid(1));
+        QVERIFY(process.waitForFinished());
+        QCOMPARE(process.exitCode(), 0);
+        // The other source is saved first, the current one last, so it wins.
+        QCOMPARE(read(dir.path() + "/log"), QByteArray("ac performance\nbattery performance\n"));
     }
 
     void cpuLoadBetweenSamples()

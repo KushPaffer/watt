@@ -31,6 +31,9 @@ public:
     Q_INVOKABLE void set(const QString &profile);
     Q_INVOKABLE void cycle();
     bool setBlocking(const QString &profile, QString *error);
+    // The command that switches to a profile: Omarchy's own, saved for both
+    // battery and charger, where Omarchy is installed; powerprofilesctl elsewhere.
+    static QStringList setCommand(const QString &profile, bool onBattery, bool omarchy);
 
 signals:
     void changed();

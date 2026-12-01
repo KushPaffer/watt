@@ -42,7 +42,10 @@ follows the Omarchy theme and language.
 - **System**: CPU, GPU, memory, chip power, fan, and how full the SSD is,
   with sparklines.
 - **Power profile**: power-saver, balanced, or performance via
-  power-profiles-daemon.
+  power-profiles-daemon. On Omarchy, Watt switches through
+  `omarchy-powerprofiles-set` and saves the choice for both battery and
+  charger, so the profile you picked last stays after a reboot and when you
+  plug in or unplug, instead of Omarchy's per-source default coming back.
 
 ## Install
 
