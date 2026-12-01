@@ -41,6 +41,26 @@ follows the Omarchy theme and language.
 - **Power profile**: power-saver, balanced, or performance via
   power-profiles-daemon.
 
+## Install
+
+```sh
+git clone https://github.com/KushPaffer/watt && watt/bin/install
+```
+
+This builds the package and installs it with pacman (it asks for your sudo
+password), so Watt shows up in the app launcher (`Super + Space`). The icon
+for the Omarchy bar is a separate plugin,
+[omarchy-watt](https://github.com/KushPaffer/omarchy-watt).
+
+To remove Watt and the charge limit it saved:
+
+```sh
+sudo pacman -R watt && sudo rm -r /var/lib/watt
+```
+
+The laptop keeps the last limit until the next restart; set `watt limit full`
+first to charge fully again right away.
+
 ## Shortcuts
 
 | Key   | Action                                                  |
@@ -84,13 +104,7 @@ laid out like `/sys/class/power_supply`:
 
 ## Bar widget
 
-`bar/` is an Omarchy shell plugin (`kushpaffer.watt`): a bolt colored by the
-power profile (green for power saver, the bar's own color for balanced, red
-for performance), with an accent dot while charging. At 15 % or less, off the
-charger, it switches to the theme's urgent color and pulses. A left click
-opens a small overview like Omarchy's own popups (charge, draw, time left,
-health, the charge limit as a slider or buttons, whichever the laptop has,
-and the power profile); a right click
-opens Watt, a middle click refreshes. Copy it
-to `~/.config/omarchy/plugins/watt` and add it with
-`omarchy bar put kushpaffer.watt`.
+`bar/` is the Omarchy bar icon, published as
+[omarchy-watt](https://github.com/KushPaffer/omarchy-watt): a bolt colored by
+the power profile, with a dot while charging, that opens an overview with the
+charge limit and power profile on click and Watt on right-click.
