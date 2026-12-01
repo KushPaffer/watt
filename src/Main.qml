@@ -7,8 +7,8 @@ ApplicationWindow {
     id: win
     width: 1080
     height: 700
-    minimumWidth: 940
-    minimumHeight: 640
+    minimumWidth: 480
+    minimumHeight: 360
     visible: true
     title: "Watt"
     color: "#0e0e10"
@@ -100,9 +100,24 @@ ApplicationWindow {
         LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
         LayoutMirroring.childrenInherit: true
 
-        ColumnLayout {
+        // When the window is smaller than the layout needs (a tiled window
+        // on a small screen), the page scrolls both ways instead of cutting
+        // the cards off.
+        Flickable {
+            id: page
             anchors.fill: parent
-            anchors.margins: 18
+            contentWidth: Math.max(width, 940)
+            contentHeight: Math.max(height, 640)
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar { policy: page.contentHeight > page.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
+            ScrollBar.horizontal: ScrollBar { policy: page.contentWidth > page.width ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
+
+        ColumnLayout {
+            x: 18
+            y: 18
+            width: page.contentWidth - 36
+            height: page.contentHeight - 36
             spacing: 14
 
             // Header
@@ -214,9 +229,12 @@ ApplicationWindow {
                                     model: [
                                         { label: qsTr("Power"), value: bat.powerW > 0 ? qsTr("%1 W").arg(win.num(bat.powerW, 1)) : "–",
                                           detail: bat.status === "Charging" ? qsTr("into the battery") : bat.status === "Discharging" ? qsTr("from the battery") : qsTr("idle") },
-                                        { label: qsTr("Health"), value: qsTr("%1 %").arg(win.num(bat.health, 0)),
-                                          detail: qsTr("%1 of %2 Wh").arg(win.num(bat.energyFullWh, 1)).arg(win.num(bat.energyDesignWh, 1)) },
-                                        { label: qsTr("Charge cycles"), value: win.num(bat.cycles, 0), detail: "" },
+                                        // Like AlDente: what the battery holds when full today, against new.
+                                        { label: qsTr("Battery health"), value: bat.health >= 0 ? qsTr("%1 %").arg(win.num(bat.health, 0)) : "–",
+                                          detail: bat.health >= 0 ? qsTr("%1 of %2 Wh when new").arg(win.num(bat.energyFullWh, 1)).arg(win.num(bat.energyDesignWh, 1))
+                                                                  : qsTr("not reported by this battery"),
+                                          level: bat.health >= 0 ? Math.min(100, bat.health) / 100 : -1 },
+                                        { label: qsTr("Charge cycles"), value: bat.cycles > 0 ? win.num(bat.cycles, 0) : "–", detail: "" },
                                         { label: qsTr("Energy"), value: qsTr("%1 Wh").arg(win.num(bat.energyNowWh, 1)),
                                           detail: qsTr("%1 V").arg(win.num(bat.voltage, 2)) }
                                     ]
@@ -231,7 +249,25 @@ ApplicationWindow {
                                             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 12; rightMargin: 8 }
                                             spacing: 1
                                             Text { text: modelData.label; color: "#8a8a93"; font.pixelSize: 11; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight }
-                                            Text { text: modelData.value; color: "#f2f2f2"; font.pixelSize: 17; font.weight: Font.Medium }
+                                            Row {
+                                                spacing: 10
+                                                Text { id: tileValue; text: modelData.value; color: "#f2f2f2"; font.pixelSize: 17; font.weight: Font.Medium }
+                                                // Health: a short bar beside the number, amber below 80 %, red below 60 %.
+                                                Rectangle {
+                                                    visible: modelData.level !== undefined && modelData.level >= 0
+                                                    anchors.verticalCenter: tileValue.verticalCenter
+                                                    width: 56
+                                                    height: 4
+                                                    radius: 2
+                                                    color: "#2a2a31"
+                                                    Rectangle {
+                                                        width: parent.width * Math.max(0, modelData.level || 0)
+                                                        height: parent.height
+                                                        radius: parent.radius
+                                                        color: modelData.level < 0.6 ? win.danger : modelData.level < 0.8 ? "#f5a524" : theme.accent
+                                                    }
+                                                }
+                                            }
                                             Text { visible: text !== ""; text: modelData.detail; color: "#6f6f78"; font.pixelSize: 11; width: parent.width; elide: Text.ElideRight }
                                         }
                                     }
@@ -495,6 +531,7 @@ ApplicationWindow {
                     }
                 }
             }
+        }
         }
 
         HelpOverlay {

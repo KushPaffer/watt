@@ -33,7 +33,8 @@ QJsonObject statusObject(const Battery &battery, const PowerProfiles &profiles) 
         {"powerW", qRound(battery.powerW() * 100) / 100.0},
         {"energyNowWh", qRound(battery.energyNowWh() * 100) / 100.0},
         {"energyFullWh", qRound(battery.energyFullWh() * 100) / 100.0},
-        {"healthPercent", qRound(battery.health() * 10) / 10.0},
+        {"healthPercent", battery.health() >= 0 ? QJsonValue(qRound(battery.health() * 10) / 10.0) : QJsonValue()},
+        {"energyDesignWh", qRound(battery.energyDesignWh() * 100) / 100.0},
         {"cycles", battery.cycles()},
         {"limitMethod", battery.limit()->method()},
         {"limitPercent", battery.limitPercent()},
@@ -74,7 +75,8 @@ int printStatus(bool json) {
             : battery.limit()->mode().isEmpty() ? QString(" (%1)").arg(battery.limit()->method())
                                                 : QString(" (%1, %2)").arg(battery.limit()->method(), battery.limit()->mode()))
         << "\n"
-        << "Health    " << QString::number(battery.health(), 'f', 1) << " %, " << battery.cycles() << " cycles\n"
+        << "Health    " << (battery.health() >= 0 ? QString::number(battery.health(), 'f', 1) + " %" : QString("not reported"))
+        << ", " << battery.cycles() << " cycles\n"
         << "Profile   " << (profiles.active().isEmpty() ? "-" : profiles.active()) << "\n";
     return 0;
 }

@@ -285,8 +285,9 @@ Panel {
           spacing: Style.space(6)
           InfoPair {
             label: strings.t("healthLabel")
-            value: root.info ? root.num(root.info.healthPercent, 0) + " % · "
-                               + strings.t("cycles").arg(root.num(root.info.cycles, 0)) : ""
+            value: !root.info ? "" : (root.info.healthPercent !== null && root.info.healthPercent !== undefined
+                                       ? root.num(root.info.healthPercent, 0) + " % · " : "")
+                                     + strings.t("cycles").arg(root.num(root.info.cycles, 0))
           }
           InfoPair {
             label: strings.t("energyLabel")

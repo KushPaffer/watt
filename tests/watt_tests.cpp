@@ -35,6 +35,10 @@ private slots:
         QCOMPARE(battery.limitPercent(), 80);
         QVERIFY(qAbs(battery.powerW() - 8.0) < 0.001);
         QVERIFY(qAbs(battery.health() - 103.3) < 0.1);
+        // Without a design capacity there is no health to report, not 0 %.
+        QFile::remove(dir.path() + "/BAT0/energy_full_design");
+        battery.refresh();
+        QCOMPARE(battery.health(), -1.0);
         QCOMPARE(battery.cycles(), 3);
         QVERIFY(!battery.acOnline());
         QCOMPARE(battery.minutesRemaining(), 300); // 40 Wh at 8 W

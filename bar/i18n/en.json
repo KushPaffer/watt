@@ -10,7 +10,7 @@
   "remaining": "%1 left",
   "untilFull": "full in %1",
   "openApp": "Open Watt",
-  "healthLabel": "Health",
+  "healthLabel": "Battery health",
   "cycles": "%1 cycles",
   "energyLabel": "Energy",
   "limitHeader": "Charge limit",

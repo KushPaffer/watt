@@ -36,6 +36,9 @@ follows the Omarchy theme and language.
   (Intel keeps RAPL root-only), the battery's draw is split instead, so the
   list fills while on battery. Helper processes count toward the app that
   started them when they run the same binary (browser tabs, Electron).
+- **Battery health**, as AlDente shows it: what the battery holds when full
+  today against what it held new (`energy_full` / `energy_full_design`),
+  with the charge cycles. Above 100 % is normal for a young battery.
 - **System**: CPU, GPU, memory, chip power, fan, and how full the SSD is,
   with sparklines.
 - **Power profile**: power-saver, balanced, or performance via

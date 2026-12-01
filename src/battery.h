@@ -45,7 +45,10 @@ public:
     double energyNowWh() const { return m_energyNow; }
     double energyFullWh() const { return m_energyFull; }
     double energyDesignWh() const { return m_energyDesign; }
-    double health() const { return m_energyDesign > 0 ? 100.0 * m_energyFull / m_energyDesign : 0; }
+    // How much the battery holds today compared with new, like AlDente's
+    // battery health: energy_full over energy_full_design (or the charge_*
+    // pair). -1 when the battery doesn't report its design capacity.
+    double health() const { return m_energyDesign > 0 && m_energyFull > 0 ? 100.0 * m_energyFull / m_energyDesign : -1; }
     int cycles() const { return m_cycles; }
     double voltage() const { return m_voltage; }
     ChargeLimit *limit() { return &m_limit; }
