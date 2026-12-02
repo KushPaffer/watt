@@ -8,10 +8,18 @@ set -u
 STATE=${WATT_STATE:-/var/lib/watt/charge-limit}
 SUPPLY=${WATT_POWER_SUPPLY:-/sys/class/power_supply}
 
+# The saved state, read once. wheel may write its directory, so the file
+# could be swapped for anything: only a regular file counts, it is opened
+# without blocking (a FIFO with no writer reads as empty), and only its
+# first 4 KiB are read. The real file holds four short lines.
+state=
+if [ -f "$STATE" ] && [ ! -L "$STATE" ]; then
+    state=$(timeout 5 dd if="$STATE" iflag=nonblock bs=4096 count=1 status=none 2>/dev/null) || state=
+fi
+
 # The last value saved for a key, letters, digits, and _ only.
 saved() {
-    [ -r "$STATE" ] || return 0
-    sed -n "s/^$1=\([A-Za-z0-9_]*\)\$/\1/p" "$STATE" | tail -n 1
+    printf '%s\n' "$state" | sed -n "s/^$1=\([A-Za-z0-9_]*\)\$/\1/p" | tail -n 1
 }
 percent() {
     case "$1" in '' | *[!0-9]*) return 1 ;; esac

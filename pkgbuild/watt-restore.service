@@ -5,3 +5,6 @@ Documentation=https://github.com/KushPaffer/watt
 [Service]
 Type=oneshot
 ExecStart=/usr/lib/watt/watt-restore
+# The script waits at most 20 s for late controls; nothing may hold up the
+# boot or a package upgrade, which starts it and waits, any longer.
+TimeoutStartSec=60

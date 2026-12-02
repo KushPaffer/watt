@@ -23,7 +23,7 @@ int main(int argc, char *argv[]) {
 
     QGuiApplication app(argc, argv);
     app.setApplicationName("watt");
-    app.setApplicationVersion("0.2.1");
+    app.setApplicationVersion("0.2.2");
 
     if (!gui)
         return runCli(args);

@@ -24,7 +24,9 @@ follows the Omarchy theme and language.
   The package's udev rule hands these files to the `wheel` group, so no
   password is needed, and applies the saved limit again at every boot, since
   many laptops forget it (`/var/lib/watt/charge-limit`,
-  `watt-restore.service`). Without the package, polkit asks for your
+  `watt-restore.service`). The restore reads only a regular file, at most
+  4 KiB of it without blocking, and gives up after 60 seconds, so a broken
+  state file can't hold up the boot or an upgrade. Without the package, polkit asks for your
   password and the limit lasts until the next restart.
 - **Charge and power history** for the last hour, 6 hours, day, or week, from
   UPower, with charging periods marked along the bottom and the limit as a
